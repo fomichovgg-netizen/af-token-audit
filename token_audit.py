@@ -165,7 +165,10 @@ def main(args=None):
     compare.add_argument("old", type=Path)
     compare.add_argument("new", type=Path)
     compare.add_argument("--fail-on", choices=("breaking", "any", "never"), default="breaking")
-    for p in (check, compare):
+    trace = sub.add_parser("trace", help="show where one token gets its effective value")
+    trace.add_argument("file", type=Path)
+    trace.add_argument("token", help="exact dot-separated token path")
+    for p in (check, compare, trace):
         p.add_argument("--json", action="store_true", help="emit one JSON object")
     opts = cli.parse_args(args)
     source = "input"
@@ -176,6 +179,20 @@ def main(args=None):
             result = {"ok": True, "tokens": len(resolved),
                       "aliases": sum(entry.ref is not None for entry in tokens.values())}
             message = f"OK: {result['tokens']} tokens, {result['aliases']} aliases"
+            status = 0
+        elif opts.action == "trace":
+            tokens = load(opts.file)
+            resolved = resolve(tokens)
+            if opts.token not in tokens:
+                raise Invalid(f"unknown token: {opts.token!r}")
+            # resolve() above has already checked every target, type and cycle.
+            chain = [opts.token]
+            while (target := tokens[chain[-1]].ref) is not None:
+                chain.append(target)
+            kind = resolved[opts.token][0]
+            result = {"ok": True, "token": opts.token, "chain": chain,
+                      "origin": chain[-1], "type": kind}
+            message = " -> ".join(chain) + f" ({kind})"
             status = 0
         else:
             source = "old"

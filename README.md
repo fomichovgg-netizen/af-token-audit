@@ -2,9 +2,11 @@
 
 **A tiny contract check for design tokens.** Change a palette entry, and see which public aliases actually change. Catch removed paths and type drift before handing a file to another team.
 
+![One palette change affects the button label; four changes, one breaking.](token-audit-preview.svg)
+
 Python 3.10+ · standard library · MIT · local, read-only
 
-[Complete ZIP (examples, tests, and source)](af-token-audit.zip) · [SHA-256](SHA256SUMS) · 37 offline tests passed
+[Complete ZIP (examples, tests, and source)](af-token-audit.zip) · [SHA-256](SHA256SUMS) · 42 offline tests passed
 
 Verify the checksum, extract the complete ZIP into a new directory, then run these examples from its `af-token-audit/` folder. This repository page includes the CLI source; the complete ZIP contains the nested examples and tests.
 
@@ -34,3 +36,19 @@ removed  radius.small
 Проверяет контракт между двумя версиями дизайн-токенов. Если изменили цвет палитры, покажет и зависящий от него `button.label`; если удалили радиус или поменяли тип, по умолчанию остановит CI. Перестановка ключей, смена описания и замена ссылки на равнозначную не считаются регрессией.
 
 Запуск без установки: первая команда выше проверяет один файл, вторая показывает различия двух версий. Для автоматизации добавьте `--json`. Код 0 означает успех, 1 — несовместимое изменение согласно выбранному правилу, 2 — ошибку входных данных или вызова. Поддерживаются группы, унаследованные типы и ссылки на целые токены; это не полная проверка стандарта DTCG.
+
+
+## Trace a change · Найти источник изменения
+
+Если diff показал изменение `button.label`, найдите токен, от которого зависит его значение.
+If a changed alias appears in the diff, trace it to its defining token:
+
+```sh
+python token_audit.py trace examples/after.json button.label
+```
+
+With the bundled example: `button.label -> palette.ink (color)`. Add `--json` for the chain,
+origin and effective type. A literal token is its own origin. Checks the complete input
+graph before tracing; an unknown path or invalid document exits 2. Compare traces for
+both snapshots if you need to see whether an alias was rewired.
+
